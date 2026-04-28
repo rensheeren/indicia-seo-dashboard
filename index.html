@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="night">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indicia SEO Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root {
+  --indicia-donker:     #110008;
+  --indicia-paars:      #460E3E;
+  --indicia-roze:       #F92050;
+  --indicia-dkgroen:    #163033;
+  --indicia-groen:      #274D50;
+  --indicia-bleekgroen: #C1C4BE;
+  --indicia-beige:      #F5ECEC;
+}
+[data-theme="night"] {
+  --bg: #110008; --bg2: #1a000f;
+  --sidebar-bg: #460E3E;
+  --card-bg: linear-gradient(135deg,#2a0820 0%,#180010 100%);
+  --card-bg-alt: linear-gradient(135deg,#163033 0%,#0c1e20 100%);
+  --card-border: rgba(255,255,255,0.07);
+  --card-hover: rgba(249,32,80,0.35);
+  --text-primary: #F5ECEC; --text-secondary: #C1C4BE;
+  --text-muted: rgba(193,196,190,0.5);
+  --accent: #F92050; --accent-soft: rgba(249,32,80,0.12);
+  --divider: rgba(255,255,255,0.06); --table-hover: rgba(255,255,255,0.03);
+  --chart-bg: linear-gradient(135deg,#1a000f 0%,#0d0008 100%);
+  --scrollbar: #460E3E; --shadow: 0 4px 20px rgba(0,0,0,0.35);
+  --toggle-bg: #2a0820;
+  --gsc-tag-bg: rgba(39,77,80,0.25); --gsc-tag-color: #4a9a9e;
+}
+[data-theme="day"] {
+  --bg: #F5ECEC; --bg2: #EDE0E0;
+  --sidebar-bg: #460E3E;
+  --card-bg: linear-gradient(135deg,#ffffff 0%,#faf4f4 100%);
+  --card-bg-alt: linear-gradient(135deg,#e6f4f4 0%,#d4eaea 100%);
+  --card-border: rgba(70,14,62,0.09);
+  --card-hover: rgba(249,32,80,0.35);
+  --text-primary: #110008; --text-secondary: #460E3E;
+  --text-muted: rgba(70,14,62,0.42);
+  --accent: #F92050; --accent-soft: rgba(249,32,80,0.08);
+  --divider: rgba(70,14,62,0.07); --table-hover: rgba(70,14,62,0.03);
+  --chart-bg: linear-gradient(135deg,#ffffff 0%,#f9f0f0 100%);
+  --scrollbar: #C1C4BE; --shadow: 0 4px 20px rgba(70,14,62,0.08);
+  --toggle-bg: #EDE0E0;
+  --gsc-tag-bg: rgba(22,48,51,0.1); --gsc-tag-color: #163033;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text-primary);display:flex;min-height:100vh;overflow:hidden;transition:background .3s,color .3s;}
+
+/* SIDEBAR */
+nav{position:fixed;top:0;left:0;width:56px;height:100vh;background:var(--sidebar-bg);display:flex;flex-direction:column;padding:20px 0;overflow:hidden;transition:width .25s cubic-bezier(.4,0,.2,1);z-index:100;box-shadow:2px 0 16px rgba(0,0,0,.2);}
+nav:hover{width:200px;}
+.nav-logo{display:flex;align-items:center;gap:12px;padding:0 16px 20px;width:100%;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:8px;white-space:nowrap;}
+.nav-logo-icon{width:24px;height:24px;flex-shrink:0;background:var(--indicia-roze);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;}
+.nav-logo-text{font-size:13px;font-weight:600;color:#F5ECEC;opacity:0;transition:opacity .2s;white-space:nowrap;}
+nav:hover .nav-logo-text{opacity:1;}
+.nav-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;cursor:pointer;border-left:3px solid transparent;transition:background .15s,border-color .15s;white-space:nowrap;user-select:none;}
+.nav-item:hover{background:rgba(255,255,255,.08);}
+.nav-item.active{border-left-color:var(--indicia-roze);background:rgba(249,32,80,.15);}
+.nav-icon{width:20px;height:20px;flex-shrink:0;opacity:.7;color:#F5ECEC;}
+.nav-item.active .nav-icon{opacity:1;}
+.nav-label{font-size:13px;font-weight:500;color:#F5ECEC;opacity:0;transition:opacity .2s;}
+nav:hover .nav-label{opacity:1;}
+.nav-item.active .nav-label{color:var(--indicia-roze);font-weight:600;}
+
+/* MAIN */
+main{margin-left:56px;flex:1;height:100vh;overflow-y:auto;padding:28px 32px 40px;background:var(--bg);transition:background .3s;}
+main::-webkit-scrollbar{width:6px;}
+main::-webkit-scrollbar-track{background:transparent;}
+main::-webkit-scrollbar-thumb{background:var(--scrollbar);border-radius:3px;}
+.page{display:none;}.page.active{display:block;}
+
+/* PAGE HEADER */
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;gap:16px;flex-wrap:wrap;}
+.page-title{font-size:22px;font-weight:700;}
+.page-subtitle{font-size:13px;color:var(--text-muted);margin-top:3px;}
+.header-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.header-meta{font-size:12px;color:var(--text-muted);text-align:right;line-height:1.7;}
+.header-meta span{color:var(--text-secondary);font-weight:500;}
+
+/* THEME TOGGLE */
+.theme-toggle{display:flex;align-items:center;gap:8px;background:var(--toggle-bg);border:1px solid var(--card-border);border-radius:24px;padding:5px 12px 5px 8px;cursor:pointer;transition:border-color .2s;user-select:none;flex-shrink:0;}
+.theme-toggle:hover{border-color:var(--accent);}
+.toggle-track{width:32px;height:18px;background:var(--indicia-paars);border-radius:9px;position:relative;transition:background .3s;flex-shrink:0;}
+[data-theme="day"] .toggle-track{background:var(--indicia-roze);}
+.toggle-thumb{position:absolute;top:2px;left:2px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .3s;box-shadow:0 1px 4px rgba(0,0,0,.3);}
+[data-theme="day"] .toggle-thumb{transform:translateX(14px);}
+.toggle-label{font-size:12px;font-weight:500;color:var(--text-secondary);}
+
+/* EXPORT BUTTON */
+.export-btn{display:flex;align-items:center;gap:7px;background:var(--indicia-roze);color:#fff;border:none;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:opacity .2s,transform .15s;white-space:nowrap;}
+.export-btn:hover{opacity:.88;transform:translateY(-1px);}
+.export-btn svg{width:15px;height:15px;flex-shrink:0;}
+
+/* ERROR / LOADING */
+.error-banner{background:rgba(249,32,80,.1);border:1px solid rgba(249,32,80,.3);border-radius:10px;padding:14px 18px;color:var(--indicia-roze);font-size:13px;margin-bottom:20px;display:none;}
+.error-banner.visible{display:block;}
+.loading-overlay{position:fixed;inset:0;background:var(--indicia-donker);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;gap:16px;}
+.loading-overlay.hidden{display:none;}
+.spinner{width:36px;height:36px;border:3px solid rgba(249,32,80,.2);border-top-color:var(--indicia-roze);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:14px;color:var(--indicia-bleekgroen);}
+
+/* KPI SECTION */
+.kpi-section{display:grid;grid-template-columns:auto 1fr;gap:14px;margin-bottom:24px;align-items:stretch;}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:12px;}
+.kpi-card{background:var(--card-bg);border-radius:14px;padding:16px 18px;border:1px solid var(--card-border);transition:border-color .2s,transform .15s,box-shadow .2s;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;box-shadow:var(--shadow);min-width:160px;}
+.kpi-card::after{content:'';position:absolute;top:-18px;right:-18px;width:60px;height:60px;background:radial-gradient(circle,var(--accent-soft) 0%,transparent 70%);border-radius:50%;pointer-events:none;}
+.kpi-card:hover{border-color:var(--card-hover);transform:translateY(-2px);box-shadow:0 8px 28px rgba(249,32,80,.1);}
+.kpi-label{font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;}
+.kpi-value{font-size:26px;font-weight:700;color:var(--text-primary);line-height:1;margin:8px 0 2px;}
+.kpi-sub{font-size:11px;color:var(--text-muted);}
+.source-tag{display:inline-flex;align-items:center;font-size:9px;font-weight:700;border-radius:4px;padding:2px 6px;text-transform:uppercase;letter-spacing:.05em;margin-top:8px;width:fit-content;}
+.source-tag.gsc{background:var(--gsc-tag-bg);color:var(--gsc-tag-color);}
+.source-tag.ahrefs{background:var(--accent-soft);color:var(--accent);}
+
+/* CHART CARD */
+.chart-card{background:var(--chart-bg);border-radius:14px;border:1px solid var(--card-border);padding:20px 24px 16px;display:flex;flex-direction:column;box-shadow:var(--shadow);}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.chart-title{font-size:13px;font-weight:600;color:var(--text-primary);}
+.chart-legend{display:flex;gap:14px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);}
+.legend-dot{width:8px;height:8px;border-radius:50%;}
+.chart-wrap{flex:1;position:relative;min-height:200px;}
+
+/* TABLES */
+.tables-block{display:flex;flex-direction:column;gap:20px;margin-bottom:24px;}
+.table-card{background:var(--chart-bg);border-radius:14px;border:1px solid var(--card-border);overflow:hidden;box-shadow:var(--shadow);}
+.table-card-header{padding:14px 20px 12px;border-bottom:1px solid var(--divider);display:flex;align-items:center;gap:8px;}
+.table-card-title{font-size:13px;font-weight:600;color:var(--text-primary);}
+.badge{font-size:10px;font-weight:600;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:2px 8px;}
+.data-table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed;}
+.data-table col.c-num{width:36px;}.data-table col.c-name{width:auto;}.data-table col.c-v1{width:86px;}.data-table col.c-v2{width:96px;}.data-table col.c-v3{width:68px;}.data-table col.c-v4{width:76px;}
+.data-table th{text-align:left;padding:9px 14px;font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;}
+.data-table th.r,.data-table td.r{text-align:right;}
+.data-table td{padding:10px 14px;border-top:1px solid var(--divider);color:var(--text-primary);}
+.data-table tr:hover td{background:var(--table-hover);}
+.url-cell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary);font-size:11.5px;}
+.rank-cell{color:var(--text-muted);font-size:11px;}
+.pos-pill{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:20px;border-radius:5px;font-size:11px;font-weight:600;padding:0 6px;}
+.pos-top3{background:rgba(74,222,128,.15);color:#22c55e;}.pos-top10{background:rgba(251,191,36,.15);color:#d97706;}.pos-top25{background:rgba(193,196,190,.12);color:var(--text-secondary);}.pos-low{background:rgba(249,32,80,.12);color:var(--indicia-roze);}
+
+/* RANKINGS */
+.rankings-top{display:grid;grid-template-columns:1fr 1fr 2fr;grid-template-rows:1fr 1fr;gap:12px;margin-bottom:24px;}
+.pos-card{background:var(--card-bg-alt);border-radius:14px;padding:16px 18px;cursor:pointer;border:1px solid var(--card-border);transition:border-color .2s,transform .15s;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow);}
+.pos-card:hover{border-color:rgba(193,196,190,.4);transform:translateY(-2px);}
+.pos-card.active{border-color:var(--indicia-groen);box-shadow:0 0 0 2px rgba(39,77,80,.15);}
+.pos-card .kpi-value{font-size:30px;}
+.kw-panel{grid-column:3;grid-row:1/3;background:var(--chart-bg);border-radius:14px;border:1px solid var(--card-border);padding:18px 20px;display:flex;flex-direction:column;box-shadow:var(--shadow);}
+.kw-panel-title{font-size:10.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px;}
+.kw-list{flex:1;overflow-y:auto;}
+.kw-list::-webkit-scrollbar{width:4px;}.kw-list::-webkit-scrollbar-track{background:transparent;}.kw-list::-webkit-scrollbar-thumb{background:var(--scrollbar);border-radius:2px;}
+.kw-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--divider);font-size:12px;}
+.kw-row:last-child{border:none;}
+.kw-rank{width:22px;text-align:right;font-size:10px;color:var(--text-muted);flex-shrink:0;}
+.kw-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.data-freshness{font-size:11px;color:var(--text-muted);margin-top:4px;}
+
+/* ── KLANT SWITCHER ── */
+.nav-section-label{font-size:9px;font-weight:700;color:rgba(245,236,236,0.3);text-transform:uppercase;letter-spacing:.1em;padding:12px 16px 4px;white-space:nowrap;opacity:0;transition:opacity .2s;}
+nav:hover .nav-section-label{opacity:1;}
+.nav-divider{height:1px;background:rgba(255,255,255,0.08);margin:6px 12px;}
+
+/* Dropdown trigger */
+.nav-dropdown-trigger{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;cursor:pointer;border-left:3px solid transparent;transition:background .15s;white-space:nowrap;user-select:none;}
+.nav-dropdown-trigger:hover{background:rgba(255,255,255,0.08);}
+.nav-dropdown-trigger.has-active{border-left-color:var(--indicia-roze);}
+.nav-dropdown-icon{width:20px;height:20px;flex-shrink:0;opacity:0.7;color:#F5ECEC;display:flex;align-items:center;justify-content:center;}
+.nav-dropdown-label{font-size:13px;font-weight:500;color:#F5ECEC;opacity:0;transition:opacity .2s;flex:1;}
+nav:hover .nav-dropdown-label{opacity:1;}
+.nav-dropdown-arrow{width:14px;height:14px;flex-shrink:0;color:rgba(245,236,236,0.4);opacity:0;transition:opacity .2s,transform .2s;}
+nav:hover .nav-dropdown-arrow{opacity:1;}
+.nav-dropdown-trigger.open .nav-dropdown-arrow{transform:rotate(180deg);}
+
+/* Active client indicator (collapsed state) */
+.nav-dropdown-avatar{width:20px;height:20px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;}
+
+/* Dropdown list */
+.nav-dropdown-list{overflow:hidden;max-height:0;transition:max-height .25s cubic-bezier(.4,0,.2,1);}
+.nav-dropdown-list.open{max-height:200px;}
+.nav-client{display:flex;align-items:center;gap:12px;width:100%;padding:9px 16px 9px 20px;cursor:pointer;border-left:3px solid transparent;transition:background .15s,border-color .15s;white-space:nowrap;user-select:none;}
+.nav-client:hover{background:rgba(255,255,255,0.06);}
+.nav-client.active{border-left-color:var(--indicia-roze);background:rgba(249,32,80,0.12);}
+.nav-client-avatar{width:18px;height:18px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;}
+.nav-client-info{display:flex;flex-direction:column;opacity:0;transition:opacity .2s;min-width:0;}
+nav:hover .nav-client-info{opacity:1;}
+.nav-client-name{font-size:12px;font-weight:500;color:#F5ECEC;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px;}
+.nav-client.active .nav-client-name{color:var(--indicia-roze);font-weight:600;}
+.nav-client-domain{font-size:10px;color:rgba(193,196,190,0.5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px;}
+main{position:relative;}
+
+/* ── PDF MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--bg2,#1a000f);border:1px solid var(--card-border);border-radius:18px;width:min(520px,92vw);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden;transform:translateY(12px);transition:transform .2s;}
+[data-theme="day"] .modal{background:#fff;}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal-header{padding:22px 24px 16px;border-bottom:1px solid var(--divider);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.modal-title{font-size:16px;font-weight:700;color:var(--text-primary);}
+.modal-close{width:28px;height:28px;border-radius:8px;border:none;background:var(--accent-soft);color:var(--accent);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .15s;}
+.modal-close:hover{background:rgba(249,32,80,.22);}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1;}
+.modal-body::-webkit-scrollbar{width:4px;}.modal-body::-webkit-scrollbar-track{background:transparent;}.modal-body::-webkit-scrollbar-thumb{background:var(--scrollbar);border-radius:2px;}
+
+/* Klantgegevens */
+.modal-section-label{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;margin-top:16px;}
+.modal-section-label:first-child{margin-top:0;}
+.modal-input{width:100%;background:var(--bg);border:1px solid var(--card-border);border-radius:10px;padding:9px 14px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text-primary);outline:none;transition:border-color .2s;}
+[data-theme="day"] .modal-input{background:#f9f0f0;}
+.modal-input:focus{border-color:var(--accent);}
+
+/* KPI checkboxes */
+.kpi-group{margin-bottom:16px;}
+.kpi-group-title{font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--divider);}
+.kpi-check-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;cursor:pointer;transition:background .12s;user-select:none;}
+.kpi-check-item:hover{background:var(--table-hover);}
+.kpi-check-item input[type="checkbox"]{width:16px;height:16px;accent-color:var(--indicia-roze);cursor:pointer;flex-shrink:0;}
+.kpi-check-label{font-size:13px;color:var(--text-primary);}
+.kpi-check-sub{font-size:11px;color:var(--text-muted);margin-left:auto;}
+
+.modal-footer{padding:16px 24px 20px;border-top:1px solid var(--divider);display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.modal-select-all{font-size:12px;color:var(--accent);cursor:pointer;user-select:none;font-weight:500;}
+.modal-select-all:hover{opacity:.75;}
+.modal-generate-btn{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--indicia-roze);color:#fff;border:none;border-radius:10px;padding:10px 20px;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:opacity .2s;white-space:nowrap;}
+.modal-generate-btn:hover{opacity:.88;}
+.modal-generate-btn:disabled{opacity:.45;cursor:not-allowed;}
+.modal-cancel-btn{background:transparent;border:1px solid var(--card-border);border-radius:10px;padding:10px 16px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text-secondary);cursor:pointer;transition:border-color .15s;}
+.modal-cancel-btn:hover{border-color:var(--text-muted);}
+
+/* Generating state */
+.generating-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:600;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+.generating-overlay.show{display:flex;}
+.generating-text{font-size:14px;color:#F5ECEC;font-family:'DM Sans',sans-serif;}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Data ophalen…</div>
+</div>
+
+<div class="generating-overlay" id="generatingOverlay">
+  <div class="spinner"></div>
+  <div class="generating-text">Rapportage genereren…</div>
+</div>
+
+<!-- PDF MODAL -->
+<div class="modal-overlay" id="pdfModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Rapportage exporteren</div>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="modal-section-label">Klantgegevens</div>
+      <input class="modal-input" id="pdf-klant" type="text" placeholder="Klantnaam" style="margin-bottom:8px">
+      <input class="modal-input" id="pdf-website" type="text" placeholder="Website (bijv. neycko.com)" style="margin-bottom:8px">
+      <input class="modal-input" id="pdf-periode" type="text" placeholder="Rapportageperiode (bijv. april 2026)">
+
+      <div class="modal-section-label" style="margin-top:20px">Selecteer KPI's</div>
+
+      <div class="kpi-group">
+        <div class="kpi-group-title">Google Search Console</div>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="kpi-klikken" checked><span class="kpi-check-label">Klikken</span><span class="kpi-check-sub">28 dagen totaal</span></label>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="kpi-impressies" checked><span class="kpi-check-label">Impressies</span><span class="kpi-check-sub">28 dagen totaal</span></label>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="kpi-ctr" checked><span class="kpi-check-label">Gemiddelde CTR</span><span class="kpi-check-sub">Klikratio</span></label>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="kpi-positie" checked><span class="kpi-check-label">Gemiddelde positie</span><span class="kpi-check-sub">Zoekresultaten</span></label>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="grafiek" checked><span class="kpi-check-label">Grafiek klikken &amp; impressies</span><span class="kpi-check-sub">Per dag</span></label>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="top-paginas" checked><span class="kpi-check-label">Top pagina's</span><span class="kpi-check-sub">Tabel</span></label>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="quick-wins" checked><span class="kpi-check-label">Quick wins</span><span class="kpi-check-sub">Tabel positie 4–20</span></label>
+      </div>
+
+      <div class="kpi-group">
+        <div class="kpi-group-title">Ahrefs</div>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="kpi-org-kw" checked><span class="kpi-check-label">Organische keywords</span><span class="kpi-check-sub">Alle posities</span></label>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="kpi-top3" checked><span class="kpi-check-label">Keywords top 3</span><span class="kpi-check-sub">Posities 1–3</span></label>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="positieverdeling" checked><span class="kpi-check-label">Positieverdeling</span><span class="kpi-check-sub">Top 3 / 10 / 25 / verliezers</span></label>
+        <label class="kpi-check-item"><input type="checkbox" class="pdf-item" value="top-keywords" checked><span class="kpi-check-label">Top zoekwoorden</span><span class="kpi-check-sub">Ahrefs tabel</span></label>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <span class="modal-select-all" id="selectAll">Alles selecteren</span>
+      <button class="modal-cancel-btn" id="modalCancel">Annuleren</button>
+      <button class="modal-generate-btn" id="generateBtn">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px"><path d="M2 12h12M8 2v8M4 6l4 4 4-4"/></svg>
+        PDF genereren
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-icon">I</div>
+    <span class="nav-logo-text">Indicia SEO</span>
+  </div>
+
+  <div class="nav-section-label">Weergave</div>
+  <div class="nav-item active" data-page="verkeer">
+    <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2,14 7,8 11,11 18,4"/><polyline points="15,4 18,4 18,7"/></svg>
+    <span class="nav-label">Organisch verkeer</span>
+  </div>
+  <div class="nav-item" data-page="keywords">
+    <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><line x1="13" y1="13" x2="18" y2="18"/></svg>
+    <span class="nav-label">Keyword rankings</span>
+  </div>
+
+  <div class="nav-divider"></div>
+
+  <!-- Klanten dropdown -->
+  <div class="nav-dropdown-trigger has-active" id="clientDropdownTrigger">
+    <div class="nav-dropdown-avatar" id="clientAvatar" style="background:#F92050">N</div>
+    <span class="nav-dropdown-label">Klanten</span>
+    <svg class="nav-dropdown-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="2,4 6,8 10,4"/></svg>
+  </div>
+  <div class="nav-dropdown-list" id="clientDropdownList">
+    <div class="nav-client active" data-client="neycko">
+      <div class="nav-client-avatar" style="background:#F92050">N</div>
+      <div class="nav-client-info">
+        <div class="nav-client-name">Neycko</div>
+        <div class="nav-client-domain">neycko.com</div>
+      </div>
+    </div>
+    <div class="nav-client" data-client="indicia-sa">
+      <div class="nav-client-avatar" style="background:#274D50">IS</div>
+      <div class="nav-client-info">
+        <div class="nav-client-name">Indicia S&amp;A</div>
+        <div class="nav-client-domain">searchadvertising.indicia.nl</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <!-- PAGE: Verkeer -->
+  <div class="page active" id="page-verkeer">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Organisch verkeer</div>
+        <div class="page-subtitle">neycko.com — Google Search Console + Ahrefs</div>
+      </div>
+      <div class="header-right">
+        <button class="export-btn" id="exportBtn">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12h12M8 2v8M4 6l4 4 4-4"/></svg>
+          Exporteer rapportage
+        </button>
+        <div class="theme-toggle" id="themeToggle">
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+          <span class="toggle-label" id="toggleLabel">Nachtmodus</span>
+        </div>
+        <div class="header-meta">Bijgewerkt: <span id="ts-verkeer">—</span><br>Periode: <span>laatste 28 dagen</span></div>
+      </div>
+    </div>
+    <div class="error-banner" id="err-verkeer"></div>
+
+    <div class="kpi-section">
+      <div class="kpi-grid">
+        <div class="kpi-card" id="pdf-kpi-klikken">
+          <div><div class="kpi-label">Klikken</div><div class="kpi-value" id="kv-clicks">—</div><div class="kpi-sub">28 dagen totaal</div></div>
+          <span class="source-tag gsc">GSC</span>
+        </div>
+        <div class="kpi-card" id="pdf-kpi-impressies">
+          <div><div class="kpi-label">Impressies</div><div class="kpi-value" id="kv-impressies">—</div><div class="kpi-sub">28 dagen totaal</div></div>
+          <span class="source-tag gsc">GSC</span>
+        </div>
+        <div class="kpi-card" id="pdf-kpi-ctr">
+          <div><div class="kpi-label">Gem. CTR</div><div class="kpi-value" id="kv-ctr">—</div><div class="kpi-sub">Klikratio</div></div>
+          <span class="source-tag gsc">GSC</span>
+        </div>
+        <div class="kpi-card" id="pdf-kpi-positie">
+          <div><div class="kpi-label">Gem. positie</div><div class="kpi-value" id="kv-positie">—</div><div class="kpi-sub">Zoekresultaten</div></div>
+          <span class="source-tag gsc">GSC</span>
+        </div>
+        <div class="kpi-card" id="pdf-kpi-org-kw">
+          <div><div class="kpi-label">Org. keywords</div><div class="kpi-value" id="kv-akw">—</div><div class="kpi-sub">Alle posities</div></div>
+          <span class="source-tag ahrefs">Ahrefs</span>
+        </div>
+        <div class="kpi-card" id="pdf-kpi-top3">
+          <div><div class="kpi-label">Keywords top 3</div><div class="kpi-value" id="kv-atop3">—</div><div class="kpi-sub">Posities 1–3</div></div>
+          <span class="source-tag ahrefs">Ahrefs</span>
+        </div>
+      </div>
+      <div class="chart-card" id="pdf-grafiek">
+        <div class="chart-header">
+          <div class="chart-title">Klikken &amp; Impressies per dag</div>
+          <div class="chart-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#F92050"></div>Klikken</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#C1C4BE"></div>Impressies</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="chartKlikken"></canvas></div>
+      </div>
+    </div>
+
+    <div class="tables-block">
+      <div class="table-card" id="pdf-top-paginas">
+        <div class="table-card-header"><div class="table-card-title">Top pagina's</div><span class="badge" id="badge-paginas">—</span></div>
+        <table class="data-table"><colgroup><col class="c-num"><col class="c-name"><col class="c-v1"><col class="c-v2"><col class="c-v3"><col class="c-v4"></colgroup>
+          <thead><tr><th>#</th><th>Pagina</th><th class="r">Klikken</th><th class="r">Impressies</th><th class="r">CTR</th><th class="r">Positie</th></tr></thead>
+          <tbody id="tbl-paginas"></tbody></table>
+      </div>
+      <div class="table-card" id="pdf-quick-wins">
+        <div class="table-card-header"><div class="table-card-title">Quick wins</div><span class="badge">positie 4–20</span></div>
+        <table class="data-table"><colgroup><col class="c-num"><col class="c-name"><col class="c-v1"><col class="c-v2"><col class="c-v3"><col class="c-v4"></colgroup>
+          <thead><tr><th>#</th><th>Keyword</th><th class="r">Klikken</th><th class="r">Impressies</th><th class="r">CTR</th><th class="r">Positie</th></tr></thead>
+          <tbody id="tbl-quickwins"></tbody></table>
+      </div>
+    </div>
+    <div class="data-freshness">Data wordt dagelijks bijgewerkt via n8n.</div>
+  </div>
+
+  <!-- PAGE: Keywords -->
+  <div class="page" id="page-keywords">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Keyword rankings</div>
+        <div class="page-subtitle">neycko.com — Ahrefs + Google Search Console</div>
+      </div>
+      <div class="header-right">
+        <button class="export-btn" id="exportBtn2">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12h12M8 2v8M4 6l4 4 4-4"/></svg>
+          Exporteer rapportage
+        </button>
+        <div class="theme-toggle" id="themeToggle2">
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+          <span class="toggle-label" id="toggleLabel2">Nachtmodus</span>
+        </div>
+        <div class="header-meta">Bijgewerkt: <span id="ts-keywords">—</span></div>
+      </div>
+    </div>
+    <div class="error-banner" id="err-keywords"></div>
+
+    <div class="rankings-top" id="pdf-positieverdeling">
+      <div class="pos-card active" data-filter="top3"><div class="kpi-label">Top 3</div><div class="kpi-value" id="pv-top3">—</div><div class="kpi-sub">Posities 1–3</div></div>
+      <div class="pos-card" data-filter="top10"><div class="kpi-label">Top 10</div><div class="kpi-value" id="pv-top10">—</div><div class="kpi-sub">Posities 4–10</div></div>
+      <div class="kw-panel"><div class="kw-panel-title" id="kw-panel-title">Top 3 keywords</div><div class="kw-list" id="kw-list"></div></div>
+      <div class="pos-card" data-filter="top25"><div class="kpi-label">Top 25</div><div class="kpi-value" id="pv-top25">—</div><div class="kpi-sub">Posities 11–25</div></div>
+      <div class="pos-card" data-filter="verliezers"><div class="kpi-label">Verliezers</div><div class="kpi-value" id="pv-verliezers">—</div><div class="kpi-sub">Positie 26+</div></div>
+    </div>
+
+    <div class="table-card" id="pdf-top-keywords" style="margin-bottom:24px">
+      <div class="table-card-header"><div class="table-card-title">Top zoekwoorden</div><span class="badge">Ahrefs — top 25 op traffic</span></div>
+      <table class="data-table"><colgroup><col class="c-num"><col class="c-name"><col class="c-v1"><col class="c-v2"><col class="c-v3"><col class="c-v4"></colgroup>
+        <thead><tr><th>#</th><th>Keyword</th><th class="r">Positie</th><th class="r">Volume</th><th class="r">KD</th><th class="r">Traffic</th></tr></thead>
+        <tbody id="tbl-keywords"></tbody></table>
+    </div>
+    <div class="data-freshness">Ahrefs: dagelijks bijgewerkt. GSC: handmatig bijgewerkt.</div>
+  </div>
+</main>
+
+<script>
+// ── KLANTEN CONFIG ──
+const CLIENTS = {
+  'neycko': {
+    naam: 'Neycko',
+    domein: 'neycko.com',
+    webhook: 'https://indicia-ai.app.n8n.cloud/webhook/dashboard-neycko',
+  },
+  'indicia-sa': {
+    naam: 'Indicia Search & Advertising',
+    domein: 'searchadvertising.indicia.nl',
+    webhook: 'https://indicia-ai.app.n8n.cloud/webhook/dashboard-indicia-search-and-advertising',
+  },
+};
+
+let activeClient = 'neycko';
+let appData = null, chartInstance = null;
+let activeFilter = 'top3', kwByFilter = {};
+
+// ── THEME ──
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  const lbl = t === 'day' ? 'Dagmodus' : 'Nachtmodus';
+  ['toggleLabel','toggleLabel2'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=lbl; });
+  try { localStorage.setItem('indiciaTheme', t); } catch(e) {}
+  if (chartInstance && appData) rebuildChart();
+}
+function toggleTheme() { applyTheme(document.documentElement.getAttribute('data-theme')==='day'?'night':'day'); }
+document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+document.getElementById('themeToggle2').addEventListener('click', toggleTheme);
+try { applyTheme(localStorage.getItem('indiciaTheme')||'night'); } catch(e) { applyTheme('night'); }
+
+// ── NAV: pagina's ──
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('page-'+item.dataset.page).classList.add('active');
+  });
+});
+
+// ── NAV: klanten dropdown ──
+const dropdownTrigger = document.getElementById('clientDropdownTrigger');
+const dropdownList    = document.getElementById('clientDropdownList');
+let dropdownOpen = false;
+
+dropdownTrigger.addEventListener('click', () => {
+  dropdownOpen = !dropdownOpen;
+  dropdownList.classList.toggle('open', dropdownOpen);
+  dropdownTrigger.classList.toggle('open', dropdownOpen);
+});
+
+document.querySelectorAll('.nav-client').forEach(item => {
+  item.addEventListener('click', () => {
+    const clientId = item.dataset.client;
+    if (clientId === activeClient) return;
+
+    document.querySelectorAll('.nav-client').forEach(c => c.classList.remove('active'));
+    item.classList.add('active');
+    activeClient = clientId;
+
+    // Update avatar in trigger
+    const avatar = item.querySelector('.nav-client-avatar');
+    const triggerAvatar = document.getElementById('clientAvatar');
+    triggerAvatar.textContent = avatar.textContent;
+    triggerAvatar.style.background = avatar.style.background;
+
+    // Clear alle data direct
+    clearData();
+    appData = null;
+
+    // Sluit dropdown
+    dropdownOpen = false;
+    dropdownList.classList.remove('open');
+    dropdownTrigger.classList.remove('open');
+
+    loadData();
+  });
+});
+
+// ── CLEAR DATA ──
+function clearData() {
+  ['kv-clicks','kv-impressies','kv-ctr','kv-positie','kv-akw','kv-atop3',
+   'ts-verkeer','ts-keywords','pv-top3','pv-top10','pv-top25','pv-verliezers'].forEach(id => set(id,'—'));
+  ['tbl-paginas','tbl-quickwins','tbl-keywords','kw-list'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.innerHTML='';
+  });
+  set('badge-paginas','—');
+  ['err-verkeer','err-keywords'].forEach(id => {
+    const el=document.getElementById(id); if(el){el.textContent='';el.classList.remove('visible');}
+  });
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+  kwByFilter = {};
+}
+
+// ── POS CARDS ──
+document.querySelectorAll('.pos-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.pos-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    activeFilter = card.dataset.filter;
+    renderKwPanel();
+  });
+});
+
+// ── MODAL ──
+function openModal() { document.getElementById('pdfModal').classList.add('open'); }
+function closeModal() { document.getElementById('pdfModal').classList.remove('open'); }
+document.getElementById('exportBtn').addEventListener('click', openModal);
+document.getElementById('exportBtn2').addEventListener('click', openModal);
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalCancel').addEventListener('click', closeModal);
+document.getElementById('pdfModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+
+// Select all toggle
+let allSelected = true;
+document.getElementById('selectAll').addEventListener('click', () => {
+  allSelected = !allSelected;
+  document.querySelectorAll('.pdf-item').forEach(cb => cb.checked = allSelected);
+  document.getElementById('selectAll').textContent = allSelected ? 'Alles deselecteren' : 'Alles selecteren';
+});
+
+// ── HELPERS ──
+const fmt = n => { const v=Number(n); if(isNaN(v)) return '—'; if(v>=1e6) return (v/1e6).toFixed(1).replace('.0','')+'M'; if(v>=1000) return (v/1000).toFixed(1).replace('.0','')+'k'; return v.toLocaleString('nl-NL'); };
+const fmtPct = v => { const n=Number(v); return isNaN(n)?'—':(n*100).toFixed(1)+'%'; };
+const fmtPos = v => { const n=Number(v); return isNaN(n)?'—':n.toFixed(1); };
+const fmtDate = iso => { try { return new Date(iso).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); } catch { return iso; } };
+const set = (id,v) => { const el=document.getElementById(id); if(el) el.textContent=v; };
+function posPill(pos) {
+  const p=Number(pos);
+  const cls=p<=3?'pos-top3':p<=10?'pos-top10':p<=25?'pos-top25':'pos-low';
+  return `<span class="pos-pill ${cls}">${fmtPos(pos)}</span>`;
+}
+
+// ── CHART ──
+function buildChart(clicks) {
+  const sorted=[...clicks].sort((a,b)=>a.Date.localeCompare(b.Date));
+  const night=document.documentElement.getAttribute('data-theme')==='night';
+  const gridC=night?'rgba(255,255,255,0.05)':'rgba(70,14,62,0.06)';
+  const tickC=night?'#C1C4BE':'#460E3E';
+  const ctx=document.getElementById('chartKlikken').getContext('2d');
+  if(chartInstance) chartInstance.destroy();
+  chartInstance=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:sorted.map(r=>new Date(r.Date).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})),
+      datasets:[
+        {label:'Klikken',data:sorted.map(r=>Number(r.Clicks)),borderColor:'#F92050',backgroundColor:'rgba(249,32,80,0.07)',borderWidth:2,pointRadius:2,tension:0.4,fill:true,yAxisID:'y'},
+        {label:'Impressies',data:sorted.map(r=>Number(r.Impressions)),borderColor:'#C1C4BE',backgroundColor:'rgba(193,196,190,0.04)',borderWidth:1.5,pointRadius:2,tension:0.4,fill:true,yAxisID:'y2'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a000f',titleColor:'#F5ECEC',bodyColor:'#C1C4BE',borderColor:'rgba(249,32,80,0.3)',borderWidth:1}},
+      scales:{
+        x:{ticks:{color:tickC,font:{size:10},maxRotation:0,maxTicksLimit:8},grid:{color:gridC},border:{color:'transparent'}},
+        y:{position:'left',ticks:{color:'#F92050',font:{size:10}},grid:{color:gridC},border:{color:'transparent'}},
+        y2:{position:'right',ticks:{color:tickC,font:{size:10}},grid:{drawOnChartArea:false},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+function rebuildChart() { if(appData?.gsc?.clicks?.length) buildChart(appData.gsc.clicks); }
+
+// ── RENDER ──
+function updateSubtitles() {
+  const c = CLIENTS[activeClient];
+  document.querySelector('#page-verkeer .page-subtitle').textContent = c.domein + ' — Google Search Console + Ahrefs';
+  document.querySelector('#page-keywords .page-subtitle').textContent = c.domein + ' — Ahrefs + Google Search Console';
+}
+
+function renderVerkeer(d) {
+  const cl=d.gsc.clicks||[];
+  const totC=cl.reduce((s,r)=>s+Number(r.Clicks),0);
+  const totI=cl.reduce((s,r)=>s+Number(r.Impressions),0);
+  const avgCTR=cl.length?cl.reduce((s,r)=>s+Number(r.CTR),0)/cl.length:0;
+  const avgPos=cl.length?cl.reduce((s,r)=>s+Number(r.Position),0)/cl.length:0;
+  set('kv-clicks',fmt(totC)); set('kv-impressies',fmt(totI));
+  set('kv-ctr',(avgCTR*100).toFixed(1)+'%'); set('kv-positie',avgPos.toFixed(1));
+  set('kv-akw',fmt(d.ahrefs.org_keywords)); set('kv-atop3',fmt(d.ahrefs.org_keywords_1_3));
+  set('ts-verkeer',fmtDate(d.generated_at));
+  if(cl.length) buildChart(cl);
+  const paginas=(d.gsc.paginas||[]).slice(0,10);
+  set('badge-paginas',paginas.length+" pagina's");
+  document.getElementById('tbl-paginas').innerHTML=paginas.map((r,i)=>`<tr><td class="rank-cell">${i+1}</td><td class="url-cell" title="${r.Page}">${r.Page?.replace(/https?:\/\//,'')}</td><td class="r">${fmt(r.Clicks)}</td><td class="r">${fmt(r.Impressions)}</td><td class="r">${fmtPct(r.CTR)}</td><td class="r">${posPill(r.Position)}</td></tr>`).join('');
+  const qw=(d.gsc.keywords||[]).filter(r=>{const p=Number(r.Position);return p>=4&&p<=20&&Number(r.Impressions)>=10;}).sort((a,b)=>Number(b.Impressions)-Number(a.Impressions)).slice(0,15);
+  document.getElementById('tbl-quickwins').innerHTML=qw.map((r,i)=>`<tr><td class="rank-cell">${i+1}</td><td>${r.Query}</td><td class="r">${fmt(r.Clicks)}</td><td class="r">${fmt(r.Impressions)}</td><td class="r">${fmtPct(r.CTR)}</td><td class="r">${posPill(r.Position)}</td></tr>`).join('');
+}
+
+function renderKeywords(d) {
+  set('ts-keywords',fmtDate(d.generated_at));
+  const gscKw=d.gsc.keywords||[];
+  kwByFilter={
+    top3:gscKw.filter(r=>Number(r.Position)<=3),
+    top10:gscKw.filter(r=>Number(r.Position)>3&&Number(r.Position)<=10),
+    top25:gscKw.filter(r=>Number(r.Position)>10&&Number(r.Position)<=25),
+    verliezers:gscKw.filter(r=>Number(r.Position)>25),
+  };
+  set('pv-top3',kwByFilter.top3.length); set('pv-top10',kwByFilter.top10.length);
+  set('pv-top25',kwByFilter.top25.length); set('pv-verliezers',kwByFilter.verliezers.length);
+  renderKwPanel();
+  const ahKw=d.ahrefs.keywords||[];
+  document.getElementById('tbl-keywords').innerHTML=ahKw.map((r,i)=>`<tr><td class="rank-cell">${i+1}</td><td>${r.kw}</td><td class="r">${posPill(r.pos)}</td><td class="r">${fmt(r.vol)}</td><td class="r">${r.kd??'—'}</td><td class="r">${fmt(r.clicks)}</td></tr>`).join('');
+}
+
+function renderKwPanel() {
+  const labels={top3:'Top 3 keywords (pos. 1–3)',top10:'Top 10 keywords (pos. 4–10)',top25:'Top 25 keywords (pos. 11–25)',verliezers:'Verliezers (positie 26+)'};
+  set('kw-panel-title',labels[activeFilter]);
+  const list=(kwByFilter[activeFilter]||[]).sort((a,b)=>Number(a.Position)-Number(b.Position)).slice(0,50);
+  const ul=document.getElementById('kw-list');
+  if(!list.length){ul.innerHTML='<div style="color:var(--text-muted);font-size:12px;padding:12px 0">Geen keywords in deze categorie.</div>';return;}
+  ul.innerHTML=list.map((r,i)=>`<div class="kw-row"><div class="kw-rank">${i+1}</div><div class="kw-name">${r.Query}</div><div>${posPill(r.Position)}</div></div>`).join('');
+}
+
+// ── PDF GENEREREN ──
+document.getElementById('generateBtn').addEventListener('click', generatePDF);
+
+async function generatePDF() {
+  if (!appData) return;
+  const checked = [...document.querySelectorAll('.pdf-item:checked')].map(cb => cb.value);
+  if (!checked.length) { alert('Selecteer minimaal één KPI.'); return; }
+
+  const klant   = document.getElementById('pdf-klant').value || 'Klant';
+  const website = document.getElementById('pdf-website').value || '';
+  const periode = document.getElementById('pdf-periode').value || new Date().toLocaleDateString('nl-NL',{month:'long',year:'numeric'});
+
+  closeModal();
+  document.getElementById('generatingOverlay').classList.add('show');
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const PW = 210, PH = 297;
+  const ML = 16, MR = 16, MT = 16;
+  let y = MT;
+
+  // ── KLEUREN ──
+  const C = {
+    donker: [17,0,8], paars: [70,14,62], roze: [249,32,80],
+    dkgroen: [22,48,51], groen: [39,77,80],
+    bleekgroen: [193,196,190], beige: [245,236,236],
+    white: [255,255,255], lightgray: [248,243,243],
+  };
+
+  function setFill(c) { pdf.setFillColor(...c); }
+  function setDraw(c) { pdf.setDrawColor(...c); }
+  function setTextColor(c) { pdf.setTextColor(...c); }
+  function setFont(style='normal', size=10) { pdf.setFont('helvetica', style); pdf.setFontSize(size); }
+
+  // ── VOORBLAD ──
+  // Achtergrond
+  setFill(C.donker); pdf.rect(0,0,PW,PH,'F');
+  // Decoratieve blokken
+  setFill(C.paars); pdf.rect(0,0,PW,80,'F');
+  setFill(C.roze); pdf.rect(0,76,PW,6,'F');
+  // Groen accent rechtsboven
+  setFill(C.dkgroen); pdf.rect(140,0,70,50,'F');
+
+  // Logo placeholder
+  setFill(C.roze);
+  pdf.roundedRect(ML, 20, 28, 28, 3, 3, 'F');
+  setFont('bold',14); setTextColor(C.white);
+  pdf.text('I', ML+14, 37, {align:'center'});
+
+  setFont('bold',22); setTextColor(C.white);
+  pdf.text('Indicia', ML+36, 34);
+  setFont('normal',10); setTextColor(C.bleekgroen);
+  pdf.text('SEO Dashboard', ML+36, 41);
+
+  // Klantinfo
+  setFont('bold',28); setTextColor(C.white);
+  pdf.text(klant, ML, 105);
+  if (website) { setFont('normal',12); setTextColor(C.bleekgroen); pdf.text(website, ML, 114); }
+
+  setFont('normal',11); setTextColor(C.bleekgroen);
+  pdf.text('SEO Rapportage', ML, 128);
+  setFont('bold',14); setTextColor(C.roze);
+  pdf.text(periode, ML, 137);
+
+  // Lijn
+  setDraw(C.roze); pdf.setLineWidth(0.4);
+  pdf.line(ML, 145, PW-MR, 145);
+
+  // Gegenereerd op
+  setFont('normal',9); setTextColor(C.bleekgroen);
+  pdf.text('Gegenereerd op '+new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}), ML, 152);
+  pdf.text('Data via Google Search Console & Ahrefs', ML, 158);
+
+  // Decoratief grid onderaan voorblad
+  setFill([30,5,22]);
+  for(let i=0;i<6;i++) for(let j=0;j<4;j++) {
+    pdf.roundedRect(ML+i*31,230+j*14,28,11,2,2,'F');
+  }
+
+  pdf.addPage();
+
+  // ── CONTENT PAGINA'S ──
+  // Header functie
+  function pageHeader(title) {
+    setFill(C.donker); pdf.rect(0,0,PW,PH,'F');
+    setFill(C.paars); pdf.rect(0,0,PW,12,'F');
+    setFont('bold',8); setTextColor(C.bleekgroen);
+    pdf.text('Indicia SEO Dashboard  •  '+klant+'  •  '+periode, ML, 8);
+    setFont('bold',8); setTextColor(C.bleekgroen);
+    pdf.text(title, PW-MR, 8, {align:'right'});
+    return 20;
+  }
+
+  // KPI card functie
+  function kpiCard(x, y, w, h, label, value, sub, source) {
+    setFill([42,8,32]); pdf.roundedRect(x,y,w,h,3,3,'F');
+    setDraw([70,14,62]); pdf.setLineWidth(0.3); pdf.roundedRect(x,y,w,h,3,3,'S');
+    setFont('bold',7); setTextColor(C.bleekgroen);
+    pdf.text(label.toUpperCase(), x+8, y+9);
+    setFont('bold',18); setTextColor(C.white);
+    pdf.text(String(value), x+8, y+22);
+    setFont('normal',7); setTextColor(C.bleekgroen);
+    pdf.text(sub, x+8, y+29);
+    // source tag
+    const tagColor = source==='GSC' ? C.groen : C.roze;
+    setFill([...tagColor.map(v=>Math.min(255,v+150))]); // lichtere versie
+    setFill(source==='GSC'?[22,48,51]:[60,5,20]);
+    pdf.roundedRect(x+8, y+33, source==='GSC'?10:14, 5, 1, 1, 'F');
+    setFont('bold',5.5); setTextColor(tagColor);
+    pdf.text(source, x+13, y+36.5, {align:'center'});
+  }
+
+  // Sectie titel
+  function sectionTitle(y, title) {
+    setFont('bold',11); setTextColor(C.white);
+    pdf.text(title, ML, y);
+    setDraw(C.roze); pdf.setLineWidth(0.3);
+    pdf.line(ML, y+2, PW-MR, y+2);
+    return y+8;
+  }
+
+  // Tabel renderer
+  function renderTable(startY, headers, rows, colWidths) {
+    const cw = PW - ML - MR;
+    let cx = ML;
+    // Header rij
+    setFill(C.paars); pdf.rect(ML, startY, cw, 7, 'F');
+    setFont('bold', 7); setTextColor(C.bleekgroen);
+    headers.forEach((h, i) => {
+      const align = i > 1 ? 'right' : 'left';
+      const tx = align==='right' ? cx+colWidths[i]-2 : cx+3;
+      pdf.text(h.toUpperCase(), tx, startY+4.8, {align});
+      cx += colWidths[i];
+    });
+    let ty = startY+7;
+    rows.forEach((row, ri) => {
+      if (ty > PH-20) { pdf.addPage(); ty = pageHeader('Vervolg'); }
+      setFill(ri%2===0?[26,4,18]:[22,2,14]);
+      pdf.rect(ML, ty, cw, 7, 'F');
+      setFont('normal', 7.5); setTextColor(C.beige);
+      cx = ML;
+      row.forEach((cell, i) => {
+        const align = i > 1 ? 'right' : 'left';
+        const tx = align==='right' ? cx+colWidths[i]-2 : cx+3;
+        const txt = String(cell??'—').replace(/<[^>]*>/g,'');
+        pdf.text(txt.length>35?txt.slice(0,35)+'…':txt, tx, ty+4.8, {align});
+        cx += colWidths[i];
+      });
+      ty += 7;
+    });
+    return ty+4;
+  }
+
+  const d = appData;
+  const cl = d.gsc.clicks||[];
+  const totC = cl.reduce((s,r)=>s+Number(r.Clicks),0);
+  const totI = cl.reduce((s,r)=>s+Number(r.Impressions),0);
+  const avgCTR = cl.length?cl.reduce((s,r)=>s+Number(r.CTR),0)/cl.length:0;
+  const avgPos = cl.length?cl.reduce((s,r)=>s+Number(r.Position),0)/cl.length:0;
+
+  // ── PAGINA 2: KPI's + grafiek ──
+  const hasKpis = ['kpi-klikken','kpi-impressies','kpi-ctr','kpi-positie','kpi-org-kw','kpi-top3'].some(k=>checked.includes(k));
+  const hasGrafiek = checked.includes('grafiek');
+
+  if (hasKpis || hasGrafiek) {
+    y = pageHeader('Organisch verkeer');
+
+    if (hasKpis) {
+      y = sectionTitle(y, 'KPI overzicht');
+      const kw = (PW-ML-MR-10)/3;
+      const kh = 44;
+      const kpiDefs = [
+        { key:'kpi-klikken', label:'Klikken', value:fmt(totC), sub:'28 dagen totaal', src:'GSC' },
+        { key:'kpi-impressies', label:'Impressies', value:fmt(totI), sub:'28 dagen totaal', src:'GSC' },
+        { key:'kpi-ctr', label:'Gemiddelde CTR', value:(avgCTR*100).toFixed(1)+'%', sub:'Klikratio', src:'GSC' },
+        { key:'kpi-positie', label:'Gem. positie', value:avgPos.toFixed(1), sub:'Zoekresultaten', src:'GSC' },
+        { key:'kpi-org-kw', label:'Org. keywords', value:fmt(d.ahrefs.org_keywords), sub:'Alle posities', src:'Ahrefs' },
+        { key:'kpi-top3', label:'Keywords top 3', value:fmt(d.ahrefs.org_keywords_1_3), sub:'Posities 1–3', src:'Ahrefs' },
+      ].filter(k=>checked.includes(k.key));
+
+      for(let i=0;i<kpiDefs.length;i+=3) {
+        const row = kpiDefs.slice(i,i+3);
+        row.forEach((k,j) => kpiCard(ML+j*(kw+5), y, kw, kh, k.label, k.value, k.sub, k.src));
+        y += kh+8;
+      }
+    }
+
+    // Grafiek als afbeelding
+    if (hasGrafiek && chartInstance) {
+      y = sectionTitle(y, 'Klikken & Impressies per dag');
+      const chartEl = document.getElementById('chartKlikken');
+      try {
+        const canvas = await html2canvas(chartEl, { backgroundColor:'#1a000f', scale:2, logging:false });
+        const imgData = canvas.toDataURL('image/png');
+        const iw = PW-ML-MR, ih = iw * (canvas.height/canvas.width);
+        pdf.addImage(imgData,'PNG',ML,y,iw,Math.min(ih,70));
+        y += Math.min(ih,70)+8;
+      } catch(e) { console.warn('Grafiek kon niet worden gerenderd',e); }
+    }
+  }
+
+  // ── PAGINA 3+: Tabellen ──
+  if (checked.includes('top-paginas')) {
+    pdf.addPage();
+    y = pageHeader('Top pagina\'s');
+    y = sectionTitle(y, "Top pagina's — Google Search Console");
+    const paginas = (d.gsc.paginas||[]).slice(0,10);
+    const colW = [10, 85, 20, 22, 16, 18];
+    y = renderTable(y, ['#','Pagina','Klikken','Impressies','CTR','Positie'],
+      paginas.map((r,i)=>[i+1, r.Page?.replace(/https?:\/\//,'')?.slice(0,50), fmt(r.Clicks), fmt(r.Impressions), fmtPct(r.CTR), fmtPos(r.Position)]),
+      colW);
+  }
+
+  if (checked.includes('quick-wins')) {
+    if (!checked.includes('top-paginas')) { pdf.addPage(); y = pageHeader('Quick wins'); }
+    else y += 6;
+    if (y > PH-60) { pdf.addPage(); y = pageHeader('Quick wins'); }
+    y = sectionTitle(y, 'Quick wins — Keywords op positie 4–20');
+    const qw=(d.gsc.keywords||[]).filter(r=>{const p=Number(r.Position);return p>=4&&p<=20&&Number(r.Impressions)>=10;}).sort((a,b)=>Number(b.Impressions)-Number(a.Impressions)).slice(0,15);
+    const colW=[10,82,20,22,16,18];
+    renderTable(y,['#','Keyword','Klikken','Impressies','CTR','Positie'],
+      qw.map((r,i)=>[i+1,r.Query,fmt(r.Clicks),fmt(r.Impressions),fmtPct(r.CTR),fmtPos(r.Position)]),colW);
+  }
+
+  if (checked.includes('positieverdeling') || checked.includes('top-keywords')) {
+    pdf.addPage();
+    y = pageHeader('Keyword rankings');
+
+    if (checked.includes('positieverdeling')) {
+      y = sectionTitle(y, 'Positieverdeling — Google Search Console');
+      const gscKw=d.gsc.keywords||[];
+      const cats=[
+        {label:'Top 3',count:gscKw.filter(r=>Number(r.Position)<=3).length,range:'Pos. 1–3',color:C.groen},
+        {label:'Top 10',count:gscKw.filter(r=>Number(r.Position)>3&&Number(r.Position)<=10).length,range:'Pos. 4–10',color:[77,138,100]},
+        {label:'Top 25',count:gscKw.filter(r=>Number(r.Position)>10&&Number(r.Position)<=25).length,range:'Pos. 11–25',color:C.bleekgroen},
+        {label:'Verliezers',count:gscKw.filter(r=>Number(r.Position)>25).length,range:'Pos. 26+',color:C.roze},
+      ];
+      const bw=(PW-ML-MR-18)/4;
+      cats.forEach((c,i) => {
+        const bx=ML+i*(bw+6);
+        setFill([22,2,14]); pdf.roundedRect(bx,y,bw,30,3,3,'F');
+        setDraw(c.color); pdf.setLineWidth(0.4); pdf.roundedRect(bx,y,bw,30,3,3,'S');
+        setFont('bold',16); setTextColor(C.white);
+        pdf.text(String(c.count),bx+bw/2,y+17,{align:'center'});
+        setFont('bold',7); setTextColor(c.color);
+        pdf.text(c.label,bx+bw/2,y+8,{align:'center'});
+        setFont('normal',6.5); setTextColor(C.bleekgroen);
+        pdf.text(c.range,bx+bw/2,y+25,{align:'center'});
+      });
+      y += 38;
+    }
+
+    if (checked.includes('top-keywords')) {
+      y = sectionTitle(y, 'Top zoekwoorden — Ahrefs');
+      const ahKw=d.ahrefs.keywords||[];
+      const colW=[10,82,20,20,16,18];
+      renderTable(y,['#','Keyword','Positie','Volume','KD','Traffic'],
+        ahKw.map((r,i)=>[i+1,r.kw,fmtPos(r.pos),fmt(r.vol),r.kd??'—',fmt(r.clicks)]),colW);
+    }
+  }
+
+  // Paginanummers
+  const pageCount = pdf.internal.getNumberOfPages();
+  for (let i=2; i<=pageCount; i++) {
+    pdf.setPage(i);
+    setFont('normal',8); setTextColor(C.bleekgroen);
+    pdf.text(`${i-1} / ${pageCount-1}`, PW/2, PH-8, {align:'center'});
+    setFill(C.roze); pdf.rect(0,PH-3,PW,3,'F');
+  }
+
+  // Opslaan
+  const filename = `Indicia_SEO_${klant.replace(/\s+/g,'_')}_${periode.replace(/\s+/g,'_')}.pdf`;
+  pdf.save(filename);
+  document.getElementById('generatingOverlay').classList.remove('show');
+}
+
+// ── FETCH ──
+async function loadData() {
+  const client = CLIENTS[activeClient];
+  document.getElementById('loadingOverlay').classList.remove('hidden');
+  updateSubtitles();
+  appData = null;
+
+  try {
+    const resp = await fetch(client.webhook);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    appData = data;
+    renderVerkeer(data);
+    renderKeywords(data);
+
+    // Pre-fill modal
+    document.getElementById('pdf-klant').value = client.naam;
+    document.getElementById('pdf-website').value = client.domein;
+    document.getElementById('pdf-periode').value = new Date().toLocaleDateString('nl-NL',{month:'long',year:'numeric'});
+
+    document.getElementById('loadingOverlay').classList.add('hidden');
+  } catch(e) {
+    console.error(e);
+    document.getElementById('loadingOverlay').classList.add('hidden');
+    const msg = 'Kon data niet ophalen voor ' + client.naam + ': ' + e.message;
+    ['err-verkeer','err-keywords'].forEach(id => { const el=document.getElementById(id); el.textContent=msg; el.classList.add('visible'); });
+  }
+}
+loadData();
+</script>
+</body>
+</html>
